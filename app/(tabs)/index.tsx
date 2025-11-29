@@ -1,98 +1,106 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from "react";
+import { View, Text, Image, TouchableOpacity, FlatList, StyleSheet } from "react-native";
+import api, { BASE_URL } from "../../scripts/api" // import your axios instance
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+interface Course {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  filePath: string;
+}
 
-export default function HomeScreen() {
+export default function CoursesScreen() {
+  const [courses, setCourses] = useState([]);
+
+  // Fetch courses from ASP.NET Core API
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        // const response = await api.get<Course[]>("Courses");
+        const response = await api.get("Courses");
+        if (response) {
+
+          setCourses(response.data);
+        }
+      } catch (error) {
+        console.error("Error fetching courses:", error);
+      }
+    };
+
+    fetchCourses();
+  }, []);
+
+  const viewCourse = async (id: number) => {
+    try {
+      const response = await api.get(`/courses/${id}`);
+      console.log("Course details:", response.data);
+      // Navigate to details screen with response.data
+    } catch (error) {
+      console.error("Error fetching course details:", error);
+    }
+  };
+
+
+
+  const renderCourse = ({ item }: { item: Course }) => (
+
+    <View style={styles.card}>
+      <Image source={{ uri: BASE_URL + item.filePath }} style={styles.image} />
+      <Text style={styles.title}>{item.name}</Text>
+      <Text style={styles.description}>{item.description}</Text>
+      <Text style={styles.price}>${item.price}</Text>
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => viewCourse(item.id)}
+        >
+          <Text style={styles.buttonText}>Details</Text>
+        </TouchableOpacity>
+
+      </View>
+    </View>
+
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <FlatList
+        data={courses}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderCourse}
+        contentContainerStyle={styles.container}
+      />
+    </SafeAreaView>
+
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: { padding: 10 },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 8, // Bo tron
+    padding: 12,
+    marginBottom: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  image: { width: "100%", height: 150, borderRadius: 6, marginBottom: 10 },
+  title: { fontSize: 18, fontWeight: "bold", marginBottom: 6 },
+  description: { fontSize: 14, color: "#555", marginBottom: 6 },
+  price: { fontSize: 16, fontWeight: "600", color: "#008080", marginBottom: 10 },
+  footer: { flexDirection: "row", justifyContent: "space-between" },
+  button: {
+    borderWidth: 1,
+    borderColor: "#008080",
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  buttonText: { color: "#008080", fontWeight: "600" },
 });
